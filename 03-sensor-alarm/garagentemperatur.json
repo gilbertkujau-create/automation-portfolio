@@ -1,0 +1,118 @@
+{
+  "updatedAt": "2026-12-07T15:59:49.188Z",
+  "createdAt": "2026-12-07T15:36:35.684Z",
+  "id": "CmHWRVlgoUBofL0Q",
+  "name": "Garagentemperatur",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "topics": "haus/+/klima",
+        "options": {
+          "jsonParseBody": true,
+          "onlyMessage": false
+        }
+      },
+      "type": "n8n-nodes-base.mqttTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "37f6f89d-24d0-4d8c-b182-7c7a5eee213a",
+      "name": "MQTT Trigger",
+      "credentials": {
+        "mqtt": {
+          "id": "",
+          "name": "<mqtt>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merkt sich je Sensor den letzten Wert (fuer das Dashboard)\nconst speicher = $getWorkflowStaticData('global');\nconst roh = $input.first().json;\nlet msg = roh.message ?? roh;\nif (Array.isArray(msg)) msg = msg[0];\nconst sensor = String(roh.topic ?? '').split('/')[1] || 'unbekannt';\nif (!msg || msg.temperatur === undefined) return [];\nspeicher[sensor] = {\n  temperatur: msg.temperatur,\n  feuchte: msg.feuchte,\n  zeit: new Date().toISOString()\n};\nreturn [];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "47b6751d-47d6-41e3-8e07-bfe1803cf3bb",
+      "name": "Merken"
+    },
+    {
+      "parameters": {
+        "path": "klima",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        240
+      ],
+      "id": "1d464353-dec5-4be7-809a-bded880b8406",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gibt alle gemerkten Sensorwerte zurueck\nreturn [{ json: $getWorkflowStaticData('global') }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        240
+      ],
+      "id": "13d80e9e-69a4-44d3-8dfb-ef7332518817",
+      "name": "Ausgeben"
+    }
+  ],
+  "connections": {
+    "MQTT Trigger": {
+      "main": [
+        [
+          {
+            "node": "Merken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ausgeben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataSuccessExecution": "none",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "versionCounter": 16,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": "Version 2dbc9537",
+    "description": ""
+  }
+}

@@ -1,0 +1,255 @@
+{
+  "updatedAt": "2026-11-29T18:29:59.118Z",
+  "createdAt": "2026-11-15T08:08:40.571Z",
+  "id": "u6tPF861xNtyIKDn",
+  "name": "Server - Wochenbericht",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 7,
+              "triggerAtMinute": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b7169872-2e08-4494-a381-537d3cdd93cf",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/home/node/.n8n-files/bericht/bericht.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "3f7ac1f1-d64b-4cab-b2c3-d5a70e40d558",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        432,
+        0
+      ],
+      "id": "d81741d8-6c99-485c-8227-1d6e577cd255",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "fromEmail": "<MAIL>",
+        "toEmail": "<MAIL>",
+        "subject": "={{ $json.betreff }}",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1360,
+        0
+      ],
+      "id": "83a15741-af30-417d-90e7-9b8972f59058",
+      "name": "Send an Email",
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "<smtp>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Liest sonntags 7:15 die Datei bericht.json, die das Skript /usr/local/bin/wochenbericht-sammeln.py um 7:00 schreibt, und schickt den Bericht per Gmail. Alle Zahlen kommen aus der Datei, Hinweis-Regeln stehen im Code-Knoten.\n\nErgänzt am 29.11.26: Meldungen über Updates mit Diun",
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        688,
+        -400
+      ],
+      "id": "9ecaa9b4-36a8-4ff3-b538-7114aeec726b",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Wochenbericht: baut Betreff und HTML-Mail aus bericht.json\n// Eingang: Feld \"data\" aus dem Knoten \"Extract from File\" (JSON)\n// Die Zahlen kommen nur aus der Datei, hier wird nichts geschaetzt.\n\nconst b = $input.first().json.data;\nconst hinweise = [];\n\nconst zelle = (t) => `<td style=\"padding:4px 10px;border-bottom:1px solid #ddd\">${t ?? '–'}</td>`;\nconst kopf = (t) => `<th style=\"padding:4px 10px;text-align:left;background:#f0f0f0\">${t}</th>`;\nconst tabelle = (kopfzeile, zeilen) =>\n  `<table style=\"border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;margin-bottom:16px\">` +\n  `<tr>${kopfzeile.map(kopf).join('')}</tr>` +\n  zeilen.map((z) => `<tr>${z.map(zelle).join('')}</tr>`).join('') +\n  `</table>`;\n\n// --- Platten ---\nconst plattenZeilen = (b.platten || []).map((p) => {\n  if (p.fehler) hinweise.push(`${p.name}: Fehler beim Auslesen (${p.fehler})`);\n  if (p.zustand && p.zustand !== 'PASSED') hinweise.push(`${p.name}: SMART-Zustand ${p.zustand}`);\n  if (p.eingebunden === false) hinweise.push(`${p.name}: nicht eingebunden`);\n  let pending = p.pending_sektoren;\n  if (p.pending_vorwoche !== undefined && p.pending_sektoren > p.pending_vorwoche) {\n    hinweise.push(`${p.name}: Pending Sectors gestiegen von ${p.pending_vorwoche} auf ${p.pending_sektoren}`);\n    pending = `${p.pending_sektoren} (Vorwoche ${p.pending_vorwoche})`;\n  }\n  if ((p.ersetzte_sektoren || 0) > 0) hinweise.push(`${p.name}: ${p.ersetzte_sektoren} ersetzte Sektoren`);\n  if ((p.temperatur_c || 0) >= 50) hinweise.push(`${p.name}: Temperatur ${p.temperatur_c} °C`);\n  if ((p.belegt_prozent || 0) >= 99) hinweise.push(`${p.name}: ${p.belegt_prozent} % belegt`);\n  return [p.name, p.zustand, pending, p.ersetzte_sektoren, `${p.temperatur_c ?? '–'} °C`,\n          `${p.frei_gb ?? '–'} GB (${p.belegt_prozent ?? '–'} %)`, p.betriebsstunden];\n});\n\n// --- SSD ---\nconst s = b.ssd || {};\nif (s.fehler) hinweise.push(`SSD: Fehler beim Auslesen (${s.fehler})`);\nif (s.zustand && s.zustand !== 'PASSED') hinweise.push(`SSD: SMART-Zustand ${s.zustand}`);\nif ((s.verschleiss_prozent || 0) >= 80) hinweise.push(`SSD: ${s.verschleiss_prozent} % verschlissen`);\n\n// --- Updates ---\nconst u = b.updates || {};\nif (u.fehler) hinweise.push(`Updates: Fehler (${u.fehler})`);\nif ((u.davon_sicherheit || 0) > 0) hinweise.push(`${u.davon_sicherheit} Sicherheitsupdates warten`);\nif (u.neustart_noetig) hinweise.push('Server möchte neu starten');\n\n// --- Backup ---\nconst bk = b.backup || {};\nif (bk.fehler) hinweise.push(`Backup: Fehler beim Auslesen (${bk.fehler})`);\n// \"15.11.2026 04:00\" -> Datum; Warnung, wenn das letzte Backup mehr als 26 Stunden vor dem Bericht liegt\nconst alsDatum = (t) => { const [d, z] = t.split(' '); const [tt, mm, jj] = d.split('.'); return new Date(`${jj}-${mm}-${tt}T${z}:00`); };\nif (!bk.letztes) {\n  hinweise.push('Backup: kein Sicherungsstand gefunden');\n} else if ((alsDatum(b.erstellt) - alsDatum(bk.letztes)) / 3600000 > 26) {\n  hinweise.push(`Backup: letztes Backup ist älter als 26 Stunden (${bk.letztes})`);\n}\n\n// --- SSH ---\nconst ssh = b.ssh || {};\nif (ssh.fehler) hinweise.push(`SSH-Auswertung: Fehler (${ssh.fehler})`);\nfor (const e of ssh.erfolgreich || []) {\n  if (e.wer.includes('unbekannter Schluessel')) hinweise.push(`SSH: Anmeldung mit unbekanntem Schlüssel (${e.wer})`);\n}\n\n// --- Container-Updates (Diun) ---\nconst cu = b.container_updates || {};\nif (cu.fehler) hinweise.push(`Container-Updates: Fehler beim Auslesen (${cu.fehler})`);\nif (cu.diun_laeuft === false) hinweise.push('Diun (Update-Wächter) läuft nicht');\nconst cuListe = cu.liste || [];\nconst cuHtml = cuListe.length\n  ? tabelle(['Container', 'Neue Version', 'Gemeldet'],\n      cuListe.map((e) => [e.container, e.link ? `<a href=\"${e.link}\">${e.image}</a>` : e.image, e.datum])) +\n    '<p style=\"color:#666\">Vor dem Update: Release Notes lesen, dann die Checkliste „Einen Container aktualisieren“ im Lexikon.</p>'\n  : '<p>Keine neuen Versionen gemeldet.</p>';\n\n// --- Zusammenbau ---\nconst ampel = hinweise.length === 0\n  ? '<p style=\"font-size:16px\">✅ <b>Alles ruhig.</b></p>'\n  : `<p style=\"font-size:16px\">⚠️ <b>${hinweise.length} Hinweis(e):</b></p><ul>${hinweise.map((h) => `<li>${h}</li>`).join('')}</ul>`;\n\nconst html = `\n<div style=\"font-family:Arial,sans-serif;font-size:14px\">\n<h2 style=\"margin-bottom:4px\">Homeserver – Wochenbericht</h2>\n<p style=\"color:#666;margin-top:0\">Stand ${b.erstellt} · läuft seit ${b.laufzeit_tage} Tagen</p>\n${ampel}\n<!--KI-->\n<h3>Festplatten</h3>\n${tabelle(['Platte', 'Zustand', 'Pending', 'Ersetzt', 'Temp.', 'Frei', 'Betriebsstd.'], plattenZeilen)}\n<h3>SSD (System)</h3>\n${tabelle(['Zustand', 'Verschleiß', 'Geschrieben', 'Temp.', 'Frei'],\n  [[s.zustand, `${s.verschleiss_prozent ?? '–'} %`, s.geschrieben, `${s.temperatur_c ?? '–'} °C`, `${s.frei_gb ?? '–'} GB (${s.belegt_prozent ?? '–'} %)`]])}\n<h3>Backup</h3>\n${tabelle(['Letztes Backup', 'Stände 7 Tage', 'Stände gesamt'], [[bk.letztes, bk.staende_7_tage, bk.staende_gesamt]])}\n<h3>Updates</h3>\n<p>${u.anzahl ?? '–'} verfügbar, davon ${u.davon_sicherheit ?? '–'} Sicherheitsupdates${u.neustart_noetig ? ' · <b>Neustart nötig</b>' : ''}</p>\n${(u.pakete || []).length ? `<p style=\"color:#666\">${u.pakete.join(', ')}</p>` : ''}\n<h3>Container-Updates (7 Tage)</h3>\n${cuHtml}\n<h3>SSH-Anmeldungen (7 Tage)</h3>\n${tabelle(['Wer, womit, woher', 'Anzahl'], (ssh.erfolgreich || []).map((e) => [e.wer, e.anzahl]))}\n<p>Abgewiesene Versuche: ${ssh.abgewiesen ?? '–'}</p>\n<p style=\"color:#999;font-size:12px\">Erzeugt von n8n auf dem Homeserver aus /usr/local/bin/wochenbericht-sammeln.py</p>\n</div>`;\n\nconst betreff = `Homeserver ${b.erstellt.split(' ')[0]}: ` +\n  (hinweise.length === 0 ? 'alles ruhig' : `${hinweise.length} Hinweis(e)`);\n\n// hinweise und daten gehen an die KI und an die Pruefung; html enthaelt den Platzhalter <!--KI-->\nreturn [{ json: { betreff, html, hinweise, daten: b } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "8d677211-949a-485c-a809-06511b459de3",
+      "name": "Mail bauen"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Du schreibst die Einschätzung für den wöchentlichen Bericht über meinen Homeserver. Sprich mich mit \"du\" an, schreib auf Deutsch, locker, aber sachlich.\n\nRegeln:\n- Höchstens 3 kurze Sätze.\n- Sprich NUR über die Hinweise unten. Erfinde nichts dazu.\n- Nenne keine Zahlen, die nicht wörtlich in den Hinweisen stehen. Im Zweifel lass Zahlen weg.\n- Gib zu jedem Hinweis höchstens einen kurzen, vorsichtigen Rat (\"könntest\", \"lohnt sich\").\n- Wenn es keine Hinweise gibt, antworte genau mit: Alles ruhig, diese Woche ist nichts zu tun.\n\nHinweise dieser Woche:\n{{ $json.hinweise.length ? $json.hinweise.map(h => '- ' + h).join('\\n') : '(keine)' }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        816,
+        0
+      ],
+      "id": "0dba72a2-0d69-439c-8f6f-f9303aafdf10",
+      "name": "KI-Einschätzung",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        768,
+        208
+      ],
+      "id": "e36abc11-e2da-4b04-97b5-8aa0974e4db1",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "",
+          "name": "<ollamaApi>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// KI-Einschaetzung pruefen und in die Mail einsetzen\n// Eingang: Ausgabe des Knotens \"KI-Einschaetzung\" (Feld \"text\"), oder ein Fehler, wenn Ollama nicht antwortet.\n// Regel: Jede Zahl im KI-Text muss in den echten Daten oder Hinweisen vorkommen, sonst wird der Text verworfen.\n\nconst mail = $('Mail bauen').first().json;\nconst kiText = ($input.first().json.text || '').trim();\n\nconst zahlenIn = (t) => (String(t).match(/\\d+(?:[.,]\\d+)?/g) || []).map((z) => z.replace(',', '.'));\nconst erlaubt = new Set([\n  ...zahlenIn(JSON.stringify(mail.daten)),\n  ...zahlenIn(mail.hinweise.join(' ')),\n]);\n\nlet block;\nif (!kiText) {\n  block = '<p style=\"color:#999\">KI-Einschätzung diesmal nicht verfügbar (Ollama hat nicht geantwortet). Die Tabellen sind vollständig.</p>';\n} else {\n  const fremd = zahlenIn(kiText).filter((z) => !erlaubt.has(z));\n  if (fremd.length > 0) {\n    block = `<p style=\"color:#b36b00\">KI-Einschätzung verworfen: Sie enthielt Zahlen, die nicht in den Daten stehen (${fremd.join(', ')}). Bitte die Tabellen beachten.</p>`;\n  } else {\n    const sicher = kiText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>');\n    block = `<p style=\"background:#eef4fa;border-left:4px solid #1f5f8b;padding:8px 12px\">🤖 <b>Einschätzung:</b> ${sicher}</p>`;\n  }\n}\n\nreturn [{ json: { betreff: mail.betreff, html: mail.html.replace('<!--KI-->', block) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        0
+      ],
+      "id": "3303d86a-5a4e-45a8-ab36-daeab2d16026",
+      "name": "KI prüfen"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Mail bauen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail bauen": {
+      "main": [
+        [
+          {
+            "node": "KI-Einschätzung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "KI-Einschätzung",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KI-Einschätzung": {
+      "main": [
+        [
+          {
+            "node": "KI prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KI prüfen": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "versionCounter": 101,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": "Version baa2052a",
+    "description": ""
+  }
+}

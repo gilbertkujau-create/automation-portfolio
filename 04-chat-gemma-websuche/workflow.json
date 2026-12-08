@@ -1,0 +1,173 @@
+{
+  "updatedAt": "2026-11-17T12:09:55.422Z",
+  "createdAt": "2026-11-17T11:21:03.106Z",
+  "id": "rc8j00fXkIgsTwak",
+  "name": "Chat mit Gemma - Websuche",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "154bf887-8575-47f0-aaf1-7a8a03aad848",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Du bist ein hilfreicher Assistent. Antworte immer auf Deutsch.\nBei Fragen nach Namen, Jahreszahlen, Orten, Preisen, Zahlen oder aktuellen Ereignissen nutzt du IMMER zuerst das Werkzeug SearXNG und antwortest nur aus den Suchergebnissen. Nenne am Ende die Quelle mit Titel und Link.\nSteht die Antwort nicht in den Ergebnissen, sag: „Dazu habe ich nichts gefunden.“ Erfinde nichts."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "393da06f-506c-42bd-8c38-b392207d6109",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        208
+      ],
+      "id": "88d73897-c61f-4a57-a069-809d439ff11a",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {
+          "numResults": 3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSearXng",
+      "typeVersion": 1,
+      "position": [
+        480,
+        192
+      ],
+      "id": "059876c5-c200-466b-8e40-25ee84921ecc",
+      "name": "SearXNG",
+      "credentials": {
+        "searXngApi": {
+          "id": "",
+          "name": "<searXngApi>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Lernprojekt: lokales Modell mit Websuche über SearXNG. Modell sucht laut Systemanweisung bei Faktenfragen immer.“"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -480,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "5bb35bad-c4f0-4b46-b825-82a3b3ba4fba",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M",
+          "mode": "list",
+          "cachedResultName": "hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        208
+      ],
+      "id": "9995cdc1-caad-4011-9ce6-2cbe51eb7516",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "<openAiApi>"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SearXNG": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "versionCounter": 31,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

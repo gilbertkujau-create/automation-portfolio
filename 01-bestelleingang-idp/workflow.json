@@ -1,0 +1,1225 @@
+{
+  "updatedAt": "2026-12-02T11:17:52.531Z",
+  "createdAt": "2026-12-01T06:55:03.527Z",
+  "id": "0qeed64vWOZJ825t",
+  "name": "Bestelleingang – Faxbestellungen",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Bestelleingang – Teil 1: Eingang und Formularleser\n1. Alle 5 Minuten (oder von Hand) alle Faxe im Eingang lesen\n2. Fingerabdruck (SHA-256) jeder Datei bilden\n3. Register: schon verarbeitete Faxe aussortieren (Data Table)\n4. Formularleser: Kunde, Positionen, Feldbilder\n\nDer Eingang ist nur lesend eingebunden. Die Dateien bleiben liegen, das Register verhindert die doppelte Verarbeitung.",
+        "height": 260,
+        "width": 520
+      },
+      "id": "ebe04f54-6acb-444c-a9e9-3de230718de3",
+      "name": "Notiz Teil 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        256,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "3e0c9e8f-582a-4b83-bc2e-38bc5a8215ff",
+      "name": "Alle 5 Minuten",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -384,
+        640
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4be84f72-e1ed-43d6-ad92-8e118dfea9fb",
+      "name": "Von Hand starten",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/home/node/.n8n-files/idp/eingang/*.pdf",
+        "options": {}
+      },
+      "id": "915859df-fa79-45e8-b3d8-5eadf635c419",
+      "name": "Faxe im Eingang lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "maxItems": 2
+      },
+      "id": "5b540809-5c4a-4880-97ad-0d4295d4e538",
+      "name": "Nur zum Testen: 2 Faxe",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        512,
+        736
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "binaryData": true,
+        "type": "SHA256",
+        "dataPropertyName": "hash"
+      },
+      "id": "6932fd49-bbef-447a-ac66-6211093887ed",
+      "name": "Fingerabdruck bilden",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        64,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "=/home/node/.n8n-files/idp/eingang/{{ $json.fileName }}",
+        "options": {}
+      },
+      "id": "24a1e57d-05b9-4be5-8c38-34b5c5572468",
+      "name": "Neues Fax erneut lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        736,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://formularleser:8000/lesen",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "datei",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "02f6cdb0-6de3-4f34-9f65-b83d1bd160c5",
+      "name": "Formularleser",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1000000-0000-4000-8000-000000000001",
+              "name": "hash",
+              "value": "={{ $('Fingerabdruck bilden').item.json.hash }}",
+              "type": "string"
+            },
+            {
+              "id": "b1000000-0000-4000-8000-000000000002",
+              "name": "datei",
+              "value": "={{ $('Fingerabdruck bilden').item.json.fileName }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ee8cd170-b10b-418d-8f2d-ecc3673ece89",
+      "name": "Fingerabdruck anhängen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "vQMHcrrQl5ApAZ6Q",
+          "mode": "list",
+          "cachedResultName": "bestelleingang_belege",
+          "cachedResultUrl": "/projects/wAxM5k8qvfxOYWVQ/datatables/vQMHcrrQl5ApAZ6Q"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "hash",
+              "keyValue": "={{ $json.hash }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        736
+      ],
+      "id": "7fa9a964-47bf-4f2e-a6db-807d536a1d6a",
+      "name": "Register: nur neue Faxe"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "positionen",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "724c4241-dd97-4715-96a5-9bddfa4cf36e",
+      "name": "Positionen einzeln",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Teil 2: Mengen lesen\nJedes Mengenfeld liest Gemma 4 zweimal: Bild C (mit Rahmen) und Bild B (nur Schrift).\nDie Schleife schickt die Felder **einzeln nacheinander** an Ollama. Der HTTP-Knoten allein wuerde alle gleichzeitig abschicken (Batching verzoegert nur den Start).\nGLM-OCR als zweiter Leser: verworfen nach zwei Serverabstuerzen (30.11. und 01.12.).\nCa. 7,6 s pro Feld auf der CPU.",
+        "height": 240,
+        "width": 600
+      },
+      "id": "d4281ab7-d558-4e7c-a4b2-4b5ab48e3bf0",
+      "name": "Notiz Teil 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pro Mengenfeld zwei Anfragen an Gemma 4 vorbereiten (Messung 30.11., Variante B + C):\n//  - C: Feld mit Rahmen (Graustufen)\n//  - B: nur die Schrift, Rahmen entfernt\n// Zwei verschiedene Bilder desselben Felds. Stimmen beide Lesungen ueberein, ist die Zahl\n// deutlich verlaesslicher als eine einzelne Lesung.\n// GLM-OCR war die erste Wahl als zweiter Leser, wurde aber am 01.12. verworfen:\n// Bei zwei Laeufen mit GLM ist der Server komplett abgestuerzt, Gemma lief 35 Minuten stabil.\n\nconst GEMMA = 'hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M';\n\nconst SYSTEM = \"Du liest eine handgeschriebene Mengenangabe aus einem Bestellformular. Das Bild zeigt nur die Handschrift aus einem einzelnen Feld.\\nRegeln:\\n- Deutsche Handschrift: Die 1 hat oft einen langen schrägen Aufstrich und KEINEN Querstrich. Die 7 hat oben einen deutlichen waagerechten Strich und meist einen Querstrich in der Mitte.\\n- Ist eine Zahl durchgestrichen oder überschrieben, setze durchgestrichen auf true.\\n- Stehen mehrere Zahlen nebeneinander, die nicht zusammengehören (zum Beispiel eine Korrektur), setze unsicher auf true.\\n- Wenn du eine Ziffer nicht sicher erkennst, setze unsicher auf true. Rate nicht.\\n- Ist das Feld leer, ist zahl null.\\nAntworte nur mit dem JSON-Objekt.\";\n\nconst SCHEMA = {\n  type: 'object',\n  properties: {\n    zahl: { type: ['integer', 'null'] },\n    durchgestrichen: { type: 'boolean' },\n    unsicher: { type: 'boolean' },\n  },\n  required: ['zahl', 'durchgestrichen', 'unsicher'],\n};\n\nfunction anfrage(bild) {\n  return {\n    model: GEMMA,\n    stream: false,\n    think: false,            // Denkmodus aus: 7-mal schneller, Ergebnis gleich gut (Messung 30.11.)\n    format: SCHEMA,          // Ollama erzwingt dieses JSON-Format\n    options: { temperature: 0, num_ctx: 4096 },\n    messages: [\n      { role: 'system', content: SYSTEM },\n      { role: 'user', content: 'Welche Zahl steht in diesem Feld?', images: [bild] },\n    ],\n  };\n}\n\nreturn $input.all().map((item, i) => {\n  // \"Positionen einzeln\" legt die Position unter dem Schluessel \"positionen\" ab,\n  // daneben stehen die Angaben zum Fax (Kunde, Hash, Datei). Hier wird beides flach gemacht.\n  const { positionen, ...fax } = item.json;\n  const { menge_bild_png_base64, menge_bild_ohne_rahmen_png_base64, ...pos } = positionen || {};\n  if (!menge_bild_png_base64 || !menge_bild_ohne_rahmen_png_base64) {\n    throw new Error(`Eintrag ${i}: Feldbild fehlt. Laeuft der Formularleser in Version 3?`);\n  }\n  return {\n    json: {\n      ...fax,\n      ...pos,\n      anfrage_c: anfrage(menge_bild_png_base64),\n      anfrage_b: anfrage(menge_bild_ohne_rahmen_png_base64),\n    },\n    pairedItem: { item: i },\n  };\n});\n"
+      },
+      "id": "775b50e3-d330-4011-a7b3-dc6a6ee70aff",
+      "name": "Anfragen vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "bff0059d-0cce-4f6f-a20d-4b87a8814c64",
+      "name": "Ein Feld nach dem anderen",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2080,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.anfrage_c) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "8c85692a-2571-49f6-a7b7-8f840e40ec92",
+      "name": "Gemma liest Bild C",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2304,
+        992
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Ein Feld nach dem anderen').item.json.anfrage_b) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "683e52b2-bbd5-44eb-bd14-f2935b10b1a7",
+      "name": "Gemma liest Bild B",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2528,
+        992
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Laeuft einmal pro Mengenfeld innerhalb der Schleife.\n// Legt beide Gemma-Lesungen in eine Zeile. Kaputtes JSON gilt als unsicher (nie als Zahl).\n\nfunction lesung(antwort) {\n  try {\n    const j = JSON.parse(antwort.message.content);\n    return { zahl: j.zahl, durchgestrichen: !!j.durchgestrichen, unsicher: !!j.unsicher };\n  } catch (e) {\n    return { zahl: null, durchgestrichen: false, unsicher: true };\n  }\n}\n\nconst basis = $('Ein Feld nach dem anderen').item.json;\nconst c = lesung($('Gemma liest Bild C').item.json);\nconst b = lesung($json);\nconst { anfrage_c, anfrage_b, ...rest } = basis;\n\nreturn {\n  json: {\n    ...rest,\n    menge_c: c.zahl, c_durchgestrichen: c.durchgestrichen, c_unsicher: c.unsicher,\n    menge_b: b.zahl, b_durchgestrichen: b.durchgestrichen, b_unsicher: b.unsicher,\n    c_s: Math.round(($('Gemma liest Bild C').item.json.total_duration || 0) / 1e8) / 10,\n    b_s: Math.round(($json.total_duration || 0) / 1e8) / 10,\n    bild_png_base64: anfrage_c.messages[1].images[0],\n  },\n};\n"
+      },
+      "id": "8e34e553-1ee9-4987-8ca7-08f2a8557986",
+      "name": "Lesungen zusammenführen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2752,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Teil 3: Regeln\nArtikelstamm (artikel.csv) wird einmal gelesen und per Artikelnummer an jede Position gehaengt (wie ein SVERWEIS).\nDann die Regeln: Leser-Hinweise, zwei Lesungen einig, Hoechstmenge, Stueck statt Packungen, gesperrt, 7-Regel, Bemerkung.\nJede Regel kann nur AUF die Pruefliste setzen, nie herunter.",
+        "height": 220,
+        "width": 600
+      },
+      "id": "c7798ffe-cc3b-4428-8f01-4326a5ded147",
+      "name": "Notiz Teil 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2896,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/home/node/.n8n-files/idp/daten/artikel.csv",
+        "options": {}
+      },
+      "id": "dd861b92-9811-4efc-9321-ba03c5d980d6",
+      "name": "Artikelstamm lesen",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2304,
+        800
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "delimiter": ";"
+        }
+      },
+      "id": "ae826364-de64-4039-aec3-741f5ba00607",
+      "name": "Artikelstamm auslesen",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        2528,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "fieldsToMatchString": "artikelnummer",
+        "joinMode": "enrichInput1",
+        "options": {}
+      },
+      "id": "37197ffc-9529-4349-993c-1abbf6e6d99a",
+      "name": "Artikeldaten anhängen",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2752,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Regeln fuer den Bestelleingang. Laeuft einmal fuer alle Mengenfelder.\n// Grundsatz (Taleb): Ein gemeldeter Fehler ist billig, ein stiller Fehler teuer.\n// Jede Regel kann eine Position nur AUF die Pruefliste setzen, nie herunter.\n// Ergebnis: ein Eintrag pro Fax mit Status \"freigegeben\" oder \"pruefung\" und den Gruenden in Klartext.\n\nconst zahl = (v) => (v === null || v === undefined || v === '' ? null : Number(v));\n\nconst belege = {};\nfor (const item of $input.all()) {\n  const p = item.json;\n  const gruende = [];\n\n  // 1. Formularleser: Hinweise aus der Bildverarbeitung\n  if (p.menge_strich) gruende.push('Mengenfeld durchgestrichen?');\n  if (p.menge_mehrere_gruppen) gruende.push('Korrektur im Mengenfeld?');\n  if (p.kreuz === 'unsicher') gruende.push('Kreuz unsicher');\n  if (p.kreuz === 'nein' && p.menge !== 'nein') gruende.push('Menge ohne Kreuz');\n  if (p.kreuz !== 'nein' && p.menge === 'nein') gruende.push('Kreuz ohne Menge');\n    // Ausgemaltes Kaestchen: verbreitete Art zu stornieren (\"zum Korrigieren Kaestchen ausmalen\").\n  // Messung 02.12.: normale Kreuze bis 0,32 Tinte (alle T- und K-Faxe), ausgemalt 0,56.\n  // Schwelle bewusst naeher an den Kreuzen: Fehlalarm kostet einen Klick, ein Fehlgriff eine falsche Lieferung.\n  if (Number(p.kreuz_tinte) >= 0.40) gruende.push('Kaestchen ausgemalt (Storno?)');\n\n  // 2. Gemma: zwei Lesungen (Bild C mit Rahmen, Bild B nur Schrift) muessen uebereinstimmen\n  const c = zahl(p.menge_c), b = zahl(p.menge_b);\n  if (c === null || b === null || p.c_unsicher || p.b_unsicher) gruende.push('Menge nicht sicher lesbar');\n  if (p.c_durchgestrichen || p.b_durchgestrichen) gruende.push('Gemma sieht Streichung');\n  if (c !== null && b !== null && c !== b) gruende.push(`Lesungen uneinig (${c} / ${b})`);\n  const menge = c !== null && c === b ? c : null;\n\n  // 3. Fachliche Regeln mit dem Artikelstamm\n  if (!p.bezeichnung) {\n    gruende.push('Artikel nicht im Artikelstamm');\n  } else {\n    if (p.gesperrt) gruende.push(p.nachfolger ? `Artikel gesperrt, Nachfolger ${p.nachfolger}` : 'Artikel gesperrt, kein Nachfolger');\n    if (menge !== null) {\n      const vpe = Number(p.stueck_je_packung) || 1;\n      const hoechst = Number(p.hoechstmenge_packungen) || 999;\n      if (menge < 1) gruende.push('Menge 0');\n      if (menge > hoechst) gruende.push(`ueber Hoechstmenge (${hoechst} Packungen)`);\n      if (vpe >= 10 && menge >= vpe) gruende.push(`Stueck statt Packungen? (${p.inhalt})`);\n    }\n  }\n\n  // 4. 7-Regel: 1 und 7 (und 2 und 7) werden verwechselt, die 1 ist viel haeufiger (Basisrate)\n  if (menge !== null && String(menge).includes('7')) gruende.push('enthaelt eine 7 (Verwechslung moeglich)');\n\n  if (!belege[p.hash]) {\n    const kopf = [];\n    if (!p.formular_erkannt) kopf.push('Formular nicht erkannt');\n    if (p.bemerkung_vorhanden) kopf.push('Bemerkung vorhanden');\n    for (const w of p.warnungen || []) kopf.push(`Formularleser: ${w}`);\n    belege[p.hash] = { hash: p.hash, datei: p.datei, kunde: p.kunde, gruende_kopf: kopf, positionen: [],\n                      sekunden: (p.dauer_ms || 0) / 1000 };\n  }\n  belege[p.hash].sekunden += (p.c_s || 0) + (p.b_s || 0);\n  belege[p.hash].positionen.push({\n    seite: p.seite,\n    artikelnummer: p.artikelnummer,\n    bezeichnung: p.bezeichnung || '',\n    kreuz: p.kreuz,\n    menge_c: c,\n    menge_b: b,\n    menge_vorschlag: menge,\n    gruende,\n    bild_png_base64: p.bild_png_base64,\n  });\n}\n\nreturn Object.values(belege).map((b) => {\n  const offen = b.positionen.filter((p) => p.gruende.length > 0);\n  const gruende = [...b.gruende_kopf, ...offen.map((p) => `${p.artikelnummer}: ${p.gruende.join(', ')}`)];\n  if (b.positionen.length === 0) gruende.push('keine Position erkannt');\n  return {\n    json: {\n      ...b,\n      status: gruende.length === 0 ? 'freigegeben' : 'pruefung',\n      gruende: gruende.join(' | '),\n      anzahl_positionen: b.positionen.length,\n      anzahl_offen: offen.length,\n      dauer_s: Math.round(b.sekunden * 10) / 10,\n    },\n  };\n});"
+      },
+      "id": "c375bac9-d343-43b0-b5c9-bd532f1cd0f8",
+      "name": "Regeln anwenden",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2976,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Teil 4: Ergebnis ablegen\nOben: Feldbilder als PNG (fuer das Pruefformular) und Kundenauftraege als JSON (nur freigegebene Faxe, SAP-aehnlich).\nUnten: Positionen und Beleg in die Data Tables. Der Beleg kommt zuletzt ins Register: Scheitert vorher etwas, wird das Fax beim naechsten Lauf erneut verarbeitet.",
+        "height": 220,
+        "width": 620
+      },
+      "id": "a87fea86-95aa-4aa7-bb86-c3b34fa4d90e",
+      "name": "Notiz Teil 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3696,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Feldbilder als PNG-Dateien ablegen (nicht in der Tabelle: Data Tables haben ein Speicherlimit).\n// Der Dateiname steht auch in der Tabelle, damit das Pruefformular das Bild findet.\nconst bilder = [];\nfor (const item of $input.all()) {\n  const b = item.json;\n  for (const p of b.positionen) {\n    bilder.push({\n      json: {\n        bild_datei: `${b.hash.slice(0, 12)}_${p.seite}_${p.artikelnummer}.png`,\n        bild_png_base64: p.bild_png_base64,\n      },\n    });\n  }\n}\nreturn bilder;\n"
+      },
+      "id": "b567da65-78c8-4c32-ba7f-378b6d5ce7db",
+      "name": "Bilder ausgeben",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3648,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "bild_png_base64",
+        "options": {
+          "fileName": "={{ $json.bild_datei }}",
+          "mimeType": "image/png"
+        }
+      },
+      "id": "3c689399-c8f1-47e8-8c1d-14dfbb4def17",
+      "name": "Bild als Datei",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1,
+      "position": [
+        3872,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ '/home/node/.n8n-files/idp/ausgabe/bilder/' + $binary.data.fileName }}",
+        "options": {}
+      },
+      "id": "1bb305cd-d673-4975-baa7-26fb6bc782a8",
+      "name": "Bild speichern",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        4096,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fuer jedes freigegebene Fax einen Kundenauftrag im SAP-aehnlichen Aufbau erzeugen\n// (Kopf mit Auftraggeber, Positionen mit Positionsnummer, Material, Menge, Einheit).\n// In echt ginge das an die Schnittstelle (z. B. IDoc ORDERS oder OData). Hier: eine JSON-Datei pro Auftrag.\nconst auftraege = [];\nfor (const item of $input.all()) {\n  const b = item.json;\n  if (b.status !== 'freigegeben') continue;\n  const auftrag = {\n    auftragsart: 'ZFAX',\n    eingangskanal: 'Fax',\n    auftraggeber: b.kunde,\n    quelle: { datei: b.datei, fingerabdruck: b.hash },\n    erstellt: new Date().toISOString(),\n    positionen: b.positionen.map((p, i) => ({\n      posnr: (i + 1) * 10,\n      material: p.artikelnummer,\n      bezeichnung: p.bezeichnung,\n      menge: p.menge_vorschlag,\n      einheit: 'PAK',\n    })),\n  };\n  auftraege.push({\n    json: {\n      auftrag_datei: `${b.datei.replace(/\\.pdf$/i, '')}_${b.hash.slice(0, 8)}.json`,\n      inhalt: JSON.stringify(auftrag, null, 2),\n    },\n  });\n}\nreturn auftraege;\n"
+      },
+      "id": "fdfae335-b57a-4418-9a01-c8109b60d862",
+      "name": "Kundenaufträge erstellen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3648,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "inhalt",
+        "options": {
+          "dataIsBase64": false,
+          "encoding": "utf8",
+          "fileName": "={{ $json.auftrag_datei }}",
+          "mimeType": "application/json"
+        }
+      },
+      "id": "2b692126-209a-4963-ac12-cb2acdcffc41",
+      "name": "Auftrag als Datei",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1,
+      "position": [
+        3872,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ '/home/node/.n8n-files/idp/ausgabe/auftraege/' + $binary.data.fileName }}",
+        "options": {}
+      },
+      "id": "5d2a0133-db26-4531-a146-7117a1fa2a83",
+      "name": "Auftrag speichern",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        4096,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Eine Zeile pro Position fuer die Tabelle bestelleingang_positionen.\n// menge_final ist nur bei freigegebenen Faxen gesetzt; bei der Pruefung traegt der Pruefer sie ein.\nconst zeilen = [];\nfor (const item of $input.all()) {\n  const b = item.json;\n  for (const p of b.positionen) {\n    zeilen.push({\n      json: {\n        hash: b.hash,\n        seite: p.seite,\n        artikelnummer: p.artikelnummer,\n        kreuz: p.kreuz,\n        menge_c: p.menge_c,\n        menge_b: p.menge_b,\n        menge_vorschlag: p.menge_vorschlag,\n        menge_final: b.status === 'freigegeben' ? p.menge_vorschlag : null,\n        gruende: p.gruende.join(', '),\n        bild: `${b.hash.slice(0, 12)}_${p.seite}_${p.artikelnummer}.png`,\n        geaendert: false,\n      },\n    });\n  }\n}\nreturn zeilen;\n"
+      },
+      "id": "d70445af-78fa-4d2e-9867-faef57982de5",
+      "name": "Positionen ausgeben",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3648,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Eine Zeile pro Fax fuer die Tabelle bestelleingang_belege (das Register).\n// Die Feldnamen entsprechen genau den Spalten, damit der Data-Table-Knoten automatisch zuordnen kann.\nreturn $input.all().map((item) => {\n  const b = item.json;\n  return {\n    json: {\n      datei: b.datei,\n      hash: b.hash,\n      kunde: b.kunde || '',\n      status: b.status,\n      gruende: b.gruende,\n      positionen: b.anzahl_positionen,\n      dauer_s: b.dauer_s,\n      geprueft: false,\n      artikel: (b.positionen || []).map((p) => p.artikelnummer).sort().join(','),\n    },\n  };\n});"
+      },
+      "id": "ef4dde15-1dd7-419f-b2bb-95f287be0a3b",
+      "name": "Beleg ausgeben",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3648,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "vQMHcrrQl5ApAZ6Q",
+          "mode": "list",
+          "cachedResultName": "bestelleingang_belege",
+          "cachedResultUrl": "/projects/wAxM5k8qvfxOYWVQ/datatables/vQMHcrrQl5ApAZ6Q"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "geprueft": false
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "datei",
+              "displayName": "datei",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hash",
+              "displayName": "hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kunde",
+              "displayName": "kunde",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "gruende",
+              "displayName": "gruende",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "positionen",
+              "displayName": "positionen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dauer_s",
+              "displayName": "dauer_s",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "geprueft",
+              "displayName": "geprueft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3872,
+        464
+      ],
+      "id": "f1f5490f-8918-4cf1-b932-75578c332f60",
+      "name": "Beleg ins Register"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "bGAXjATnxGsnKJ9Q",
+          "mode": "list",
+          "cachedResultName": "bestelleingang_positionen",
+          "cachedResultUrl": "/projects/wAxM5k8qvfxOYWVQ/datatables/bGAXjATnxGsnKJ9Q"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "geaendert": false
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "hash",
+              "displayName": "hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "seite",
+              "displayName": "seite",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "artikelnummer",
+              "displayName": "artikelnummer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kreuz",
+              "displayName": "kreuz",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "menge_c",
+              "displayName": "menge_c",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "menge_b",
+              "displayName": "menge_b",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "menge_vorschlag",
+              "displayName": "menge_vorschlag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "menge_final",
+              "displayName": "menge_final",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "gruende",
+              "displayName": "gruende",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "bild",
+              "displayName": "bild",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "geaendert",
+              "displayName": "geaendert",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3872,
+        1040
+      ],
+      "id": "218d5aba-ce59-4025-9746-74f4bfe28015",
+      "name": "Positionen speichern"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1000000-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.formular_erkannt === true && ($json.positionen || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d362292f-08ee-418b-b1f2-9e3a84207031",
+      "name": "Formular mit Positionen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Faxe ohne Positionen oder ohne erkanntes Bestellformular duerfen nie still verschwinden.\n// Sie gehen direkt ins Register, immer mit Status \"pruefung\" und Grund (Entscheidung 01.12.:\n// auch Fremdfaxe auf die Pruefliste, falls doch eine Bestellung auf fremdem Formular dabei ist).\nreturn $input.all().map((item) => {\n  const f = item.json;\n  const gruende = [];\n  if (!f.formular_erkannt) gruende.push('kein Bestellformular erkannt (keine Passermarken / kein QR-Code)');\n  else gruende.push('keine Position erkannt');\n  if (f.bemerkung_vorhanden) gruende.push('Bemerkung vorhanden');\n  for (const w of f.warnungen || []) gruende.push(`Formularleser: ${w}`);\n  return {\n    json: {\n      hash: f.hash,\n      datei: f.datei,\n      kunde: f.kunde || '',\n      status: 'pruefung',\n      gruende: gruende.join(' | '),\n      positionen: [],\n      anzahl_positionen: 0,\n      anzahl_offen: 0,\n      dauer_s: Math.round((f.dauer_ms || 0) / 100) / 10,\n    },\n  };\n});\n"
+      },
+      "id": "d69664b6-2925-465b-99f5-ae7365fc7bfe",
+      "name": "Beleg ohne Positionen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3424,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Dubletten-Regel: Dasselbe Fax kann zweimal kommen (z. B. erneut gefaxt, weil keine Bestaetigung kam).\n// Das Register erkennt nur identische Dateien (gleicher Fingerabdruck). Ein neu gefaxtes Blatt ist aber\n// eine neue Datei. Deshalb zusaetzlich: gleicher Kunde + gleiche Artikel innerhalb von 24 Stunden\n// -> \"moegliche Dublette\" auf die Pruefliste. Lieber einmal zu viel nachfragen als doppelt liefern.\nconst FENSTER_MS = 24 * 60 * 60 * 1000;\nconst jetzt = Date.now();\nconst signatur = (kunde, artikel) => `${kunde}|${artikel}`;\n\n// Bisherige Belege aus dem Register (leere Eintraege ignorieren: \"Always Output Data\" liefert {} bei leerer Tabelle)\nconst bekannt = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r.hash && r.kunde && r.artikel && jetzt - Date.parse(r.createdAt) < FENSTER_MS)\n  .map((r) => ({ sig: signatur(r.kunde, r.artikel), datei: r.datei }));\n\nreturn $('Regeln anwenden').all().map((item) => {\n  const b = { ...item.json };\n  const artikel = b.positionen.map((p) => p.artikelnummer).sort().join(',');\n  if (b.kunde && artikel) {\n    const sig = signatur(b.kunde, artikel);\n    const treffer = bekannt.find((k) => k.sig === sig);\n    if (treffer) {\n      b.status = 'pruefung';\n      b.gruende = [`moegliche Dublette von ${treffer.datei}`, b.gruende].filter(Boolean).join(' | ');\n    }\n    // auch Faxe aus demselben Lauf vergleichen (T10 und T10b kommen gemeinsam an)\n    bekannt.push({ sig, datei: b.datei });\n  }\n  return { json: { ...b, artikel } };\n});\n"
+      },
+      "id": "6aa3fd73-4ab0-4bd9-ab7b-79ec6e4d9948",
+      "name": "Dubletten prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3424,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "vQMHcrrQl5ApAZ6Q",
+          "mode": "list",
+          "cachedResultName": "bestelleingang_belege",
+          "cachedResultUrl": "/projects/wAxM5k8qvfxOYWVQ/datatables/vQMHcrrQl5ApAZ6Q"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        736
+      ],
+      "id": "f4a1d4a5-6dd8-42d6-b33d-9e33353e4daf",
+      "name": "Register lesen",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Alle 5 Minuten": {
+      "main": [
+        [
+          {
+            "node": "Faxe im Eingang lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Von Hand starten": {
+      "main": [
+        [
+          {
+            "node": "Faxe im Eingang lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Faxe im Eingang lesen": {
+      "main": [
+        [
+          {
+            "node": "Fingerabdruck bilden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nur zum Testen: 2 Faxe": {
+      "main": [
+        [
+          {
+            "node": "Neues Fax erneut lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Neues Fax erneut lesen": {
+      "main": [
+        [
+          {
+            "node": "Formularleser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formularleser": {
+      "main": [
+        [
+          {
+            "node": "Fingerabdruck anhängen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fingerabdruck bilden": {
+      "main": [
+        [
+          {
+            "node": "Register: nur neue Faxe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register: nur neue Faxe": {
+      "main": [
+        [
+          {
+            "node": "Nur zum Testen: 2 Faxe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Positionen einzeln": {
+      "main": [
+        [
+          {
+            "node": "Anfragen vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fingerabdruck anhängen": {
+      "main": [
+        [
+          {
+            "node": "Formular mit Positionen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anfragen vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Ein Feld nach dem anderen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ein Feld nach dem anderen": {
+      "main": [
+        [
+          {
+            "node": "Artikelstamm lesen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Artikeldaten anhängen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemma liest Bild C",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemma liest Bild C": {
+      "main": [
+        [
+          {
+            "node": "Gemma liest Bild B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemma liest Bild B": {
+      "main": [
+        [
+          {
+            "node": "Lesungen zusammenführen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lesungen zusammenführen": {
+      "main": [
+        [
+          {
+            "node": "Ein Feld nach dem anderen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Artikelstamm lesen": {
+      "main": [
+        [
+          {
+            "node": "Artikelstamm auslesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Artikelstamm auslesen": {
+      "main": [
+        [
+          {
+            "node": "Artikeldaten anhängen",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Artikeldaten anhängen": {
+      "main": [
+        [
+          {
+            "node": "Regeln anwenden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bilder ausgeben": {
+      "main": [
+        [
+          {
+            "node": "Bild als Datei",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bild als Datei": {
+      "main": [
+        [
+          {
+            "node": "Bild speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kundenaufträge erstellen": {
+      "main": [
+        [
+          {
+            "node": "Auftrag als Datei",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auftrag als Datei": {
+      "main": [
+        [
+          {
+            "node": "Auftrag speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regeln anwenden": {
+      "main": [
+        [
+          {
+            "node": "Register lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Positionen ausgeben": {
+      "main": [
+        [
+          {
+            "node": "Positionen speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Beleg ausgeben": {
+      "main": [
+        [
+          {
+            "node": "Beleg ins Register",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formular mit Positionen?": {
+      "main": [
+        [
+          {
+            "node": "Positionen einzeln",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Beleg ohne Positionen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Beleg ohne Positionen": {
+      "main": [
+        [
+          {
+            "node": "Beleg ausgeben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register lesen": {
+      "main": [
+        [
+          {
+            "node": "Dubletten prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dubletten prüfen": {
+      "main": [
+        [
+          {
+            "node": "Bilder ausgeben",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Kundenaufträge erstellen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Positionen ausgeben",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Beleg ausgeben",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "versionCounter": 125,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

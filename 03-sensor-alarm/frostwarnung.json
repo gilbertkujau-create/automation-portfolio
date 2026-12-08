@@ -1,0 +1,123 @@
+{
+  "updatedAt": "2026-12-08T08:39:41.950Z",
+  "createdAt": "2026-12-07T13:42:09.877Z",
+  "id": "sit49GXxxK8jjgVd",
+  "name": "Frostwarnung",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "topics": "haus/garage/klima",
+        "options": {
+          "jsonParseBody": true,
+          "onlyMessage": true
+        }
+      },
+      "type": "n8n-nodes-base.mqttTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ace1e389-d695-4651-8658-b7cb82fed551",
+      "name": "MQTT Trigger",
+      "credentials": {
+        "mqtt": {
+          "id": "",
+          "name": "<mqtt>"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Frostwarnung mit Abstand: warnt EINMAL unter FROST_AB,\n// entwarnt erst wieder ab ENTWARNUNG_AB.\nconst FROST_AB = 1;        // °C\nconst ENTWARNUNG_AB = 3;   // °C\n\nconst speicher = $getWorkflowStaticData('global');\nconst roh = $input.first().json;\nconst daten = roh.temperatur !== undefined ? roh : (roh[0] ?? {});  // Liste auspacken\nconst t = Number(daten.temperatur);\nif (Number.isNaN(t)) return [];\n\nlet text = null;\nif (!speicher.frost && t <= FROST_AB) {\n  speicher.frost = true;\n  text = `Frostwarnung: draußen ${t.toFixed(1)} °C`;\n} else if (speicher.frost && t >= ENTWARNUNG_AB) {\n  speicher.frost = false;\n  text = `Entwarnung: draußen wieder ${t.toFixed(1)} °C`;\n}\nif (!text) return [];\nreturn [{ json: { text } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "a6e225c9-e37f-483d-83c3-be2840ab438e",
+      "name": "Code in JavaScript",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ntfy.sh/<NTFY-TOPIC>",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Title",
+              "value": "Frostwarnung"
+            },
+            {
+              "name": "Tags",
+              "value": "snowflake"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain",
+        "body": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "26468505-56ae-48a7-838a-4843e0584220",
+      "name": "HTTP Request"
+    }
+  ],
+  "connections": {
+    "MQTT Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataSuccessExecution": "none",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "versionCounter": 48,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": "Version b2c9307b",
+    "description": ""
+  }
+}
