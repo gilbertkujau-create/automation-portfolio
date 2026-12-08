@@ -10,8 +10,12 @@ In einem unbeheizten Raum stehen Dinge, die keinen Frost vertragen. Ein Thermome
 MQTT Trigger → Code mit Hysterese → Push-Nachricht über ntfy.
 Warnt **einmal** bei ≤ 1 °C und entwarnt erst ab 3 °C. Der Zustand wird zwischen den Läufen in den Static Data des Workflows gemerkt.
 
+![Workflow Frostwarnung](frostwarnung.png)
+
 **Klima-Anzeige** (`garagentemperatur.json`)
 MQTT Trigger (alle Sensoren über Platzhalter `haus/+/klima`) → letzten Wert je Sensor merken. Ein Webhook liefert die Werte als JSON an eine Dashboard-Kachel. Das Alter des Werts wird mit angezeigt: Bleibt er stehen, hängt der Sensor.
+
+![Workflow Klima-Anzeige](garagentemperatur.png)
 
 ## Entscheidungen
 | Entscheidung | Warum |

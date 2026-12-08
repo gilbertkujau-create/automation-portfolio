@@ -11,6 +11,9 @@
 Daraus entstand der Grundsatz für die anderen Projekte: **Das Modell liest und formuliert, Fakten und Entscheidungen kommen aus Daten und Regeln.**
 
 ## Aufbau
+![Workflow Chat mit Websuche in n8n](workflow.png)
+
+
 Chat Trigger → AI Agent (OpenAI-kompatibler Chat-Knoten auf Ollama, Temperatur 0,2) mit Werkzeug SearXNG (3 Treffer).
 Systemanweisung: Bei Namen, Zahlen, Orten, Preisen und Aktuellem immer zuerst suchen, nur aus den Treffern antworten, Quelle nennen.
 
