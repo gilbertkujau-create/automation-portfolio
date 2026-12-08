@@ -2,7 +2,7 @@
 
 Praxisprojekte zur Prozessautomatisierung mit **n8n**, lokaler KI und klaren Prüfregeln. Alles läuft selbst gehostet auf einem Mini-PC (Ubuntu Server, Docker).
 
-Mein Hintergrund: über 15 Jahre Führung in Vertrieb und Operations, aktuell Weiterbildung zum Process Automation Specialist (Abschluss 09/2026). Mich interessiert, wie man Prozesse so automatisiert, dass der Mensch die Ausnahmen bekommt und nicht die Routine.
+Mein Hintergrund: über 15 Jahre Führung in Vertrieb und Operations, Weiterbildung zum Process Automation Specialist (Abschluss 09/2026). Mich interessiert, wie man Prozesse so automatisiert, dass der Mensch die Ausnahmen bekommt und nicht die Routine.
 
 | # | Projekt | Was es zeigt |
 |---|---|---|
