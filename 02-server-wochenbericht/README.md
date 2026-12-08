@@ -6,6 +6,9 @@
 Ein Server, der ohne Bildschirm in der Ecke steht, fällt erst auf, wenn etwas kaputt ist. Täglich in fünf Oberflächen nachzusehen, macht niemand lange. Gebraucht wird ein Bericht, der in zehn Sekunden sagt: „alles ruhig“ oder „hier schauen“.
 
 ## Lösung
+![Workflow Wochenbericht in n8n](workflow.png)
+
+
 1. Ein Sammel-Skript auf dem Server (läuft als root, sonntags 7:00) schreibt alle Werte in eine JSON-Datei.
 2. n8n liest **nur diese Datei**. Der Workflow bekommt keinen Zugriff auf den Server selbst (Trennung der Rechte).
 3. Code-Knoten „Mail bauen“ wendet die Hinweis-Regeln an und baut die HTML-Mail.

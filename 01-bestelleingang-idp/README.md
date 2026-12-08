@@ -8,6 +8,9 @@ Im medizinischen Großhandel bestellen Arztpraxen und Labore noch oft per Fax: e
 Das Projekt baut einen Pilot nach, den ich bei meinem früheren Arbeitgeber mit einem kommerziellen Tool begleitet habe. Dort lagen die Fehler vor allem bei handschriftlichen Mengen. Firmen, Kunden und Artikel sind hier erfunden.
 
 ## Lösung
+![Workflow Bestelleingang in n8n](workflow.png)
+
+
 1. Zeitplan holt neue Faxe aus dem Eingangsordner, ein SHA-256-Fingerabdruck verhindert doppelte Verarbeitung.
 2. Ein eigener Formularleser (Python, OpenCV) findet die Seite über QR-Code und Passermarken, richtet sie aus und misst jedes Ankreuzfeld.
 3. Für jede angekreuzte Zeile schneidet er das Mengenfeld aus.
