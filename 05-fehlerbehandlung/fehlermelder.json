@@ -1,0 +1,131 @@
+{
+  "updatedAt": "2026-12-09T12:37:53.206Z",
+  "createdAt": "2026-12-09T12:25:40.167Z",
+  "id": "FsXAPg9fdK10VSy5",
+  "name": "Fehlermelder",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "05b28685-7eb8-48c7-940c-89adc91b31ba",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fehlermeldung aufbereiten und gegen Spam drosseln.\n// Zwei Faelle: Fehler waehrend der Ausfuehrung (execution) oder im Trigger selbst (trigger).\nconst d = $input.first().json;\nconst sd = $getWorkflowStaticData('global');\n\nconst SPERRE_MIN = 30;            // gleicher Fehler hoechstens alle 30 Minuten\nconst jetzt = Date.now();\n\nconst istTrigger = !d.execution;\nconst wfName = d.workflow?.name ?? 'unbekannter Workflow';\nconst fehler = istTrigger ? d.trigger?.error : d.execution?.error;\nconst knoten = istTrigger\n  ? (fehler?.node?.name ?? 'Trigger')\n  : (d.execution?.lastNodeExecuted ?? 'unbekannt');\nconst text = String(fehler?.message ?? 'kein Fehlertext').slice(0, 300);\n\n// Schluessel: welcher Workflow, welcher Knoten, welcher Fehler\nconst schluessel = `${d.workflow?.id}|${knoten}|${text.slice(0, 80)}`;\nsd.gesehen = sd.gesehen ?? {};\n\n// Eintraege aelter als 24 h aufraeumen, damit der Speicher nicht waechst\nfor (const [k, v] of Object.entries(sd.gesehen)) {\n  if (jetzt - v.zeit > 24 * 3600 * 1000) delete sd.gesehen[k];\n}\n\nconst alt = sd.gesehen[schluessel];\nif (alt && jetzt - alt.zeit < SPERRE_MIN * 60 * 1000) {\n  alt.unterdrueckt = (alt.unterdrueckt ?? 0) + 1;   // mitzaehlen, nicht melden\n  return [];                                        // leere Liste = Workflow endet hier\n}\nconst unterdrueckt = alt?.unterdrueckt ?? 0;\nsd.gesehen[schluessel] = { zeit: jetzt, unterdrueckt: 0 };\n\nlet nachricht = `Knoten: ${knoten}\\nFehler: ${text}`;\nif (istTrigger) nachricht += '\\n(Fehler im Trigger, keine Ausfuehrung gespeichert)';\nif (unterdrueckt > 0) nachricht += `\\n(+${unterdrueckt} gleiche Meldungen davor unterdrueckt)`;\n\nreturn [{ json: {\n  titel: `n8n-Fehler: ${wfName}`,\n  text: nachricht,\n  link: d.execution?.url ?? ''\n}}];\n"
+      },
+      "id": "6890c6fa-831d-45d8-a500-82802af37ed5",
+      "name": "Meldung bauen + drosseln",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ntfy.sh/<NTFY-TOPIC>",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "title",
+              "value": "={{ $json.titel }}"
+            },
+            {
+              "name": "tags",
+              "value": "warning"
+            },
+            {
+              "name": "priority",
+              "value": "4"
+            },
+            {
+              "name": "click",
+              "value": "={{ $json.link }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain",
+        "body": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "d239fec0-7ece-4f8c-92fb-e4de573807eb",
+      "name": "Push an ntfy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        160,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "content": "## Fehlermelder (zentraler Error-Workflow)\nWird von n8n gestartet, wenn ein anderer Workflow im Produktivbetrieb scheitert (dort unter Settings > Error workflow eingetragen).\n\n1. **Error Trigger** liefert Workflow, letzten Knoten, Fehlertext und Link zur Ausfuehrung.\n2. **Meldung bauen + drosseln**: gleicher Fehler (Workflow + Knoten + Text) hoechstens alle 30 Min. Unterdrueckte Meldungen werden gezaehlt und beim naechsten Push genannt.\n3. **Push an ntfy** mit Titel, Prioritaet und Klick-Link. 3 Versuche im Abstand von 5 s.\n\nGrenzen: Manuelle Testlaeufe loesen ihn nicht aus. Faellt n8n selbst aus, meldet Uptime Kuma.",
+        "height": 300,
+        "width": 520
+      },
+      "id": "f8893eef-c998-47b0-bc61-9e90cbf02f4b",
+      "name": "Notiz",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        -288
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Meldung bauen + drosseln",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meldung bauen + drosseln": {
+      "main": [
+        [
+          {
+            "node": "Push an ntfy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "versionCounter": 8,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": "Version 4a9b1c8a",
+    "description": ""
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "updatedAt": "2026-12-09T12:46:02.129Z",
+  "createdAt": "2026-12-09T12:44:54.610Z",
+  "id": "f8g47QufwDrILe6j",
+  "name": "Sensor - Wachhund",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "73f8a3f5-d638-4084-82e5-5cc73a38f239",
+      "name": "Alle 5 Minuten",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://<INTERNE-IP>:5678/webhook/klima",
+        "options": {}
+      },
+      "id": "e1f0b686-899b-4af7-88ef-338fdee3f880",
+      "name": "Letzte Werte holen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -96,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prueft, ob die ueberwachten Sensoren noch Werte schicken.\n// Meldet nur Zustandswechsel: einmal \"meldet nichts\", einmal \"wieder da\".\nconst UEBERWACHT = ['garage'];   // bewusst feste Liste: alte Eintraege wie \"buero\" sollen nicht alarmieren\nconst GRENZE_MIN = 10;           // aelter als 10 Minuten = Sensor gilt als still\n\nconst daten = $input.first().json;\nconst sd = $getWorkflowStaticData('global');\nsd.zustand = sd.zustand ?? {};\nconst jetzt = Date.now();\nconst meldungen = [];\n\nfor (const name of UEBERWACHT) {\n  const wert = daten[name];\n  const zeit = wert?.zeit ? Date.parse(wert.zeit) : NaN;\n  const alterMin = Number.isNaN(zeit) ? null : Math.round((jetzt - zeit) / 60000);\n  const still = alterMin === null || alterMin > GRENZE_MIN;\n  const vorher = sd.zustand[name] ?? 'ok';\n\n  if (still && vorher === 'ok') {\n    sd.zustand[name] = 'still';\n    meldungen.push({\n      titel: `Sensor ${name} meldet nichts`,\n      text: alterMin === null\n        ? 'Noch nie ein Wert empfangen.'\n        : `Letzter Wert vor ${alterMin} Minuten (${wert.temperatur} °C). Board, Strom oder WLAN pruefen.`,\n      tags: 'rotating_light',\n      prio: '4'\n    });\n  } else if (!still && vorher === 'still') {\n    sd.zustand[name] = 'ok';\n    meldungen.push({\n      titel: `Sensor ${name} wieder da`,\n      text: `Aktuell ${wert.temperatur} °C, ${wert.feuchte} % Feuchte.`,\n      tags: 'white_check_mark',\n      prio: '3'\n    });\n  }\n}\n\nreturn meldungen.map(m => ({ json: m }));   // leer = nichts zu melden, Workflow endet\n"
+      },
+      "id": "1c5bc402-3f69-4d7b-b916-758a9a2c6f3d",
+      "name": "Alter pruefen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ntfy.sh/<NTFY-TOPIC>",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "title",
+              "value": "={{ $json.titel }}"
+            },
+            {
+              "name": "tags",
+              "value": "={{ $json.tags }}"
+            },
+            {
+              "name": "priority",
+              "value": "={{ $json.prio }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain",
+        "body": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "e4474bfd-7055-47e2-b51a-5b20df170fbd",
+      "name": "Push an ntfy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        336,
+        192
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "content": "## Sensor-Wachhund\nErkennt Sensoren, die still geworden sind (Board aus, Strom weg, WLAN weg). Das erzeugt in n8n keinen Fehler, deshalb reicht der Fehlermelder hier nicht.\n\n1. **Alle 5 Minuten** startet die Pruefung.\n2. **Letzte Werte holen** liest /webhook/klima der Klima-Anzeige (letzter Wert + Zeit je Sensor).\n3. **Alter pruefen**: aelter als 10 Min. = still. Meldet nur Zustandswechsel (still / wieder da), Zustand in Static Data.\n4. **Push an ntfy**.\n\nNeuer Sensor: Namen in UEBERWACHT ergaenzen. Fehler dieses Workflows meldet der Fehlermelder.",
+        "height": 320,
+        "width": 560
+      },
+      "id": "d1b0e467-122d-4aba-be26-c18ac720c512",
+      "name": "Notiz",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -176
+      ]
+    }
+  ],
+  "connections": {
+    "Alle 5 Minuten": {
+      "main": [
+        [
+          {
+            "node": "Letzte Werte holen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Letzte Werte holen": {
+      "main": [
+        [
+          {
+            "node": "Alter pruefen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alter pruefen": {
+      "main": [
+        [
+          {
+            "node": "Push an ntfy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "FsXAPg9fdK10VSy5",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "versionCounter": 4,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": "Version 99f1dfba",
+    "description": ""
+  }
+}

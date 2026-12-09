@@ -1,0 +1,69 @@
+{
+  "updatedAt": "2026-12-09T12:40:22.078Z",
+  "createdAt": "2026-12-09T12:29:45.633Z",
+  "id": "MYCuc3mj4c9ueexM",
+  "name": "Test - Fehlerkette",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "fehlertest",
+        "options": {}
+      },
+      "id": "3483e0e2-4cc7-42b9-bde9-11bf902cf3e6",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "Absichtlicher Testfehler"
+      },
+      "id": "e9e94071-cd27-4316-9746-b2198f86ec8a",
+      "name": "Absichtlicher Fehler",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        128,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Absichtlicher Fehler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "FsXAPg9fdK10VSy5",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "versionCounter": 5,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": "Version 9790f277",
+    "description": ""
+  }
+}
