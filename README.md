@@ -10,6 +10,7 @@ Mein Hintergrund: über 15 Jahre Führung in Vertrieb und Operations, Weiterbild
 | 02 | [Server-Wochenbericht](02-server-wochenbericht/) | Daten sammeln, Regeln, KI-Zusammenfassung mit Gegenprüfung, Versand |
 | 03 | [Sensor-Alarm](03-sensor-alarm/) | MQTT-Ereignisse, Hysterese gegen Fehlalarme, Push-Benachrichtigung |
 | 04 | [Chat mit lokaler KI und Websuche](04-chat-gemma-websuche/) | KI-Agent mit Werkzeug, Umgang mit Halluzinationen |
+| 05 | [Fehlerbehandlung](05-fehlerbehandlung/) | Zentraler Error-Workflow mit Drosselung, Wachhund für ausbleibende Daten, Testkonzept |
 
 ## Grundsätze
 - **Das Modell liest, die Regeln entscheiden.** KI liefert Vorschläge, feste Regeln im Workflow entscheiden über Freigabe oder Prüfung.

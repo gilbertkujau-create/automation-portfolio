@@ -26,7 +26,7 @@ MQTT Trigger (alle Sensoren über Platzhalter `haus/+/klima`) → letzten Wert j
 | Plausibilitätsprüfung schon auf dem Sensor | Erster Wert nach Start verworfen, Sprünge über 3 °C erst nach Bestätigung |
 
 ## Grenzen und nächste Schritte
-- Fällt der Sensor ganz aus, warnt noch nichts. Geplant: Alarm „seit 10 Minuten kein Messwert“.
+- Fällt der Sensor ganz aus, meldet das seit 12/2026 der [Sensor-Wachhund](../05-fehlerbehandlung/) (10 Minuten ohne Messwert → Push). Fehler in beiden Workflows meldet der zentrale Fehlermelder.
 - Hobby-Projekt, kein Geschäftsprozess. Das Muster (Ereignis → Zustand → Schwelle mit Hysterese → Benachrichtigung) ist aber dasselbe wie bei Lager- oder Kühlketten-Überwachung.
 
 ## Technik
