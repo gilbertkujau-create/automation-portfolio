@@ -11,6 +11,7 @@ Mein Hintergrund: über 15 Jahre Führung in Vertrieb und Operations, Weiterbild
 | 03 | [Sensor-Alarm](03-sensor-alarm/) | MQTT-Ereignisse, Hysterese gegen Fehlalarme, Push-Benachrichtigung |
 | 04 | [Chat mit lokaler KI und Websuche](04-chat-gemma-websuche/) | KI-Agent mit Werkzeug, Umgang mit Halluzinationen |
 | 05 | [Fehlerbehandlung](05-fehlerbehandlung/) | Zentraler Error-Workflow mit Drosselung, Wachhund für ausbleibende Daten, Testkonzept |
+| 06 | [Baulog: Web-App mit KI-Agent gebaut](06-baulog/) | Anforderungen klären, KI-Agenten steuern, Import mit Vorschau und Freigabe, Tests und Abnahme |
 
 ## Grundsätze
 - **Das Modell liest, die Regeln entscheiden.** KI liefert Vorschläge, feste Regeln im Workflow entscheiden über Freigabe oder Prüfung.
